@@ -1,5 +1,4 @@
-#' @import TableContainer 
-#' @import osfr
+#' @import TableContainer
 #' @import methods
 #' @importFrom ramify pprint
 #' @importFrom glue glue
@@ -22,20 +21,15 @@
 #' @export rowData<-
 #' @export colData<-
 #' @export metaData<-
-#' 
+#'
 NULL
 
 pkg_global <- new.env(parent = emptyenv())
 
-# Default project list as fallback
-.default_project_list <- list(
-    fragility = "7rnft"
-)
 
-.config_version <- "v1"
 
 # Global project list that will be updated
-pkg_global$.project_list <- .default_project_list
+pkg_global$.project_list <- NULL
 
 # Flag to track if we've attempted to fetch remote config
 pkg_global$.config_fetched <- FALSE

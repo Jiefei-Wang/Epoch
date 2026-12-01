@@ -2,7 +2,7 @@
 title: "Getting Started with the Epoch Package"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{vignette}
+  %\VignetteIndexEntry{Getting Started with the Epoch Package}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -25,12 +25,12 @@ The Epoch package provides tools for downloading, manipulating, and analyzing in
 
 # Using the EpochDownloader
 
-The `EpochDownloader` class is your gateway to accessing iEEG data. You can create a downloader using either a project name or a direct OSF project ID. We provide `fragility` and `kData` projects from UTMB as predefined projects for seizure onset prediction analysis. You can list all available projects via `EpochRepos()`.
+The `EpochDownloader` class is your gateway to accessing iEEG data. You can create a downloader using either a predefined project name or a direct Hugging Face dataset repository ID. We provide `fragility` , `kData` and `upenn` as predefined projects from UTMB for seizure onset prediction analysis. You can list all available projects via `EpochRepos()`.
 ```{r list_projects}
 EpochRepos()
 ```
 
-The `EpochRepos()` function returns a list of available projects, with name as the project name and value as the OSF project ID. `id` argument in `EpochDownloader()` accept either the project name or the OSF project ID. The default is `fragility` project if `id` is not specified.
+The `EpochRepos()` function returns a list of available projects, with each entry containing the corresponding Hugging Face dataset repository information, including the repository ID, URL, and revision tag. `id` argument in `EpochDownloader()` accept either the predefined project name or a Hugging Face dataset repository ID in the format `owner/repository`. The default is `fragility` project if `id` is not specified.
 
 ```{r downloader_predefined}
 downloader <- EpochDownloader(progress=FALSE)
@@ -52,7 +52,7 @@ Now you can load specific datasets into `Epoch` objects using `$`, `[[]]`, or `[
 
 ```{r load_single}
 # Load the first available dataset
-epoch_data <- downloader$FragilityData_subpt01_1
+epoch_data <- downloader$jhh_sub101_run1
 
 epoch_data
 ```
@@ -61,7 +61,7 @@ epoch_data
 
 ```{r load_multiple}
 # Load two datasets
-selected_data <- c("FragilityData_subpt01_1", "FragilityData_subpt01_2")
+selected_data <- c("jhh_sub101_run1", "jhh_sub101_run2")
 epoch_list <- downloader[selected_data]
 
 epoch_list
@@ -69,7 +69,7 @@ epoch_list
 
 
 ## Data Dictionary
-To understand the definition of each variable in the metadata, you can call `wiki()` on the EpochDownloader object. This will bring you to the OSF wiki page associated with the project
+To understand the definition of each variable in the metadata, you can call `wiki()` on the EpochDownloader object. This will open the corresponding Hugging Face dataset repository page in your web browser.
 ```{r, eval=FALSE}
 wiki(downloader)
 ```

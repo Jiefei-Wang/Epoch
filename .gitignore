@@ -100,3 +100,10 @@ src/*.o
 src/*.so
 src/*.dll
 lib/
+
+# Local Hugging Face validation artifacts
+/data_names
+/hf_batch_test/
+/hf_batch_validation/
+/testscript.r
+/vignettes/Epoch.tex

@@ -1,30 +1,30 @@
 Package: Epoch
 Title: IEEG (Intracranial Electroencephalography) Epoch Data Tools
 Version: 1.0.7
-Authors@R: 
+Authors@R:
     person("Jiefei", "Wang", , "szwjf08@gmail.com", role = c("aut", "cre"))
-Description: Provides tools for working with iEEG matrix data, including downloading curated iEEG data from OSF (The Open Science Framework <https://osf.io/>) (EpochDownloader()), making new objects (Epoch()), processing (crop() and resample()), and visualizing the data (plot()). 
+Description: Provides tools for working with iEEG matrix data, including downloading curated iEEG data from Hugging Face (Hugging Face <https://huggingface.co/>) (EpochDownloader()), making new objects (Epoch()), processing (crop() and resample()), and visualizing the data (plot()).
 License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Biarch: true
-Depends: 
+Depends:
     R (>= 4.1)
-Imports: 
+Imports:
     ggplot2,
     methods,
     ramify,
     TableContainer,
     glue,
-    osfr,
     jsonlite,
     rlang,
     ggtext,
-    gsignal
+    gsignal,
+    curl
 SystemRequirements: GNU make
 LazyData: true
-Suggests: 
+Suggests:
     knitr,
     rmarkdown,
     testthat (>= 3.0.0)
