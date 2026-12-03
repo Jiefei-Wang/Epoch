@@ -41,68 +41,123 @@ test_that("EpochDownloader constructor initializes correctly", {
 })
 
 test_that("Only .rds files are included in files and dataNames", {
-  #downloader <- EpochDownloader(id = test_id, verbose = FALSE)
-  
-  # All files should end with .rds
-  expect_true(all(grepl("\\.rds$", downloader@files$name, ignore.case = TRUE)))
-  
-  # dataNames should correspond to filename minus .rds
+
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fragility = list(
+          repo = "UTMBuser/Multi_Center_Base",
+          tag = "main"
+        )
+      )
+    },
+
+    .hf_read_data_names = function(repo, tag = "main") {
+      c(
+        "nih_sub001_run1.rds",
+        "nih_sub001_run2.RDS",
+        "audit.csv",
+        "notes.txt",
+        "README.md"
+      )
+    },
+
+    .package = "Epoch"
+  )
+
+  downloader <- EpochDownloader(
+    id = "fragility",
+    verbose = FALSE
+  )
+
+  expect_true(
+    all(
+      grepl(
+        "\\.rds$",
+        downloader@files$name,
+        ignore.case = TRUE
+      )
+    )
+  )
+
+  expect_identical(
+    downloader@files$name,
+    c(
+      "nih_sub001_run1.rds",
+      "nih_sub001_run2.RDS"
+    )
+  )
+
   expect_identical(
     downloader@dataNames,
-    gsub("\\.rds$", "", downloader@files$name, ignore.case = TRUE)
+    c(
+      "nih_sub001_run1",
+      "nih_sub001_run2"
+    )
   )
-  
-  test_id_2 <- "e81xl"
-  
-  downloader_2 <- EpochDownloader(id = test_id_2, verbose = FALSE)
-  
-  # dataNames should correspond to filename minus .rds
-  expect_true(length(downloader_2@dataNames) == 0)
-  
-  # Ensure no non-.rds files are in dataNames
-  expect_false(any(grepl("\\.csv$|\\.txt$|\\.docx$|\\.xls$|\\.xlsx$", downloader_2@dataNames, ignore.case = TRUE)))
-  
 })
 
 test_that("EpochDownloader filters .rds files correctly", {
-  # Fake OSF file listing
-  fake_files <- data.frame(
-    name = c(
-      "file1.rds",
-      "file2.RDS",    # uppercase extension
-      "file3.csv",
-      "notes.txt"
-    ),
-    stringsAsFactors = FALSE
+
+  # Mock repository configuration
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fakeid = list(
+          repo = "owner/fake_repo",
+          tag = "main"
+        )
+      )
+    },
+
+    # Mock Hugging Face data_names response
+    .hf_read_data_names = function(repo, tag = "main") {
+      c(
+        "file1.rds",
+        "file2.RDS",   # uppercase extension
+        "file3.csv",
+        "notes.txt"
+      )
+    },
+
+    .package = "Epoch"
   )
 
-  # Mock functions
-  mock_osf_retrieve_node <- function(id) {
-    structure(list(name = letters[seq_along(id)], id = id), class = "osf_tbl_node")
-  }
-  mock_osf_ls_files <- function(node, n_max) {
-    fake_files
-  }
+  downloader <- EpochDownloader(
+    id = "fakeid",
+    path = tempdir(),
+    verbose = FALSE
+  )
 
-  # Temporarily replace osf functions
-  with_mocked_bindings(
-    osf_retrieve_node = mock_osf_retrieve_node,
-    osf_ls_files      = mock_osf_ls_files,
-    {
-      downloader <- EpochDownloader(id = "fakeid", path = tempdir())
+  # Only .rds files should remain
+  expect_identical(
+    downloader@files$name,
+    c(
+      "file1.rds",
+      "file2.RDS"
+    )
+  )
 
-      # Expect 'files' slot to contain less file entries
-      expect_false(identical(downloader@files, fake_files))
+  # dataNames should contain .rds names without extension
+  expect_identical(
+    downloader@dataNames,
+    c(
+      "file1",
+      "file2"
+    )
+  )
 
-      # Expect 'dataNames' to only contain .rds files, without extension
-      expect_identical(
-        downloader@dataNames,
-        c("file1", "file2") # only RDS files, name stripped
+  # Ensure no non-.rds files remain
+  expect_false(
+    any(
+      grepl(
+        "\\.csv$|\\.txt$",
+        downloader@files$name,
+        ignore.case = TRUE
       )
-
-      # Ensure no non-.rds files are in dataNames
-      expect_false(any(grepl("\\.csv$|\\.txt$", downloader@dataNames, ignore.case = TRUE)))
-    }
+    )
   )
 })
 
@@ -194,32 +249,87 @@ test_that("show method prints summary", {
   expect_output(show(downloader), downloader@id)
 })
 
+test_that("EpochDownloader rejects invalid Hugging Face repository format", {
 
-test_that("EpochDownloader gives custom error for 404", {
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fragility = list(
+          repo = "UTMBuser/Multi_Center_Base",
+          tag = "main"
+        )
+      )
+    },
+
+    .package = "Epoch"
+  )
+
   expect_error(
-    EpochDownloader("fakeid"),
-    "Invalid OSF ID format"
+    EpochDownloader(
+      "fakeid",
+      verbose = FALSE
+    ),
+    "Invalid Hugging Face repository ID format"
   )
 })
 
-test_that("EpochDownloader gives The ID does not exist or you do not have permission to access it", {
+
+test_that("EpochDownloader gives custom error for inaccessible Hugging Face repository", {
+
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fragility = list(
+          repo = "UTMBuser/Multi_Center_Base",
+          tag = "main"
+        )
+      )
+    },
+
+    .hf_read_data_names = function(repo, tag = "main") {
+      stop("HTTP 403: Forbidden", call. = FALSE)
+    },
+
+    .package = "Epoch"
+  )
+
   expect_error(
-    EpochDownloader("aaaaa"),
-    "The ID does not exist or you do not have permission to access it"
+    EpochDownloader(
+      "owner/private_repo",
+      verbose = FALSE
+    ),
+    "do not have permission"
   )
 })
 
-test_that("EpochDownloader rethrows non-404 errors", {
-  with_mocked_bindings(
-    osf_retrieve_node = function(id) {
+test_that("EpochDownloader rethrows non-404 Hugging Face errors", {
+
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fragility = list(
+          repo = "UTMBuser/Multi_Center_Base",
+          tag = "main"
+        )
+      )
+    },
+
+    .hf_read_data_names = function(repo, tag = "main") {
       stop("HTTP error 500", call. = FALSE)
     },
-    {
-      expect_error(
-        EpochDownloader("badid"),
-        "HTTP error 500"
-      )
-    }
+
+    .package = "Epoch"
+  )
+
+  expect_error(
+    EpochDownloader(
+      "owner/test_repo",
+      verbose = FALSE
+    ),
+    "HTTP error 500"
   )
 })
 
@@ -233,9 +343,15 @@ test_that("[ indexing rejects non-whole number", {
 })
 
 test_that("[[ enforces length 1", {
-  #downloader <- EpochDownloader (id = test_id, verbose = FALSE)
-  expect_error(downloader[[c('FragilityData_subpt2_3', 'FragilityData_subpt13_2')]], "`\\[\\[` expects a single index")
-  expect_silent(downloader[['FragilityData_subpt2_3']])
+
+  valid_names <- names(downloader)
+
+  expect_true(length(valid_names) >= 2)
+
+  expect_error(
+    downloader[[valid_names[1:2]]],
+    "\\[\\[.*single index"
+  )
 })
 
 test_that("load_single_file() error handler", {
@@ -246,57 +362,111 @@ test_that("load_single_file() error handler", {
 })
 
 test_that("EpochDownloader uses only the first element of id vector (nickname mapping)", {
-  # Mock dependencies to avoid network
-  fake_files <- data.frame(name = "a.rds", stringsAsFactors = FALSE)
-  
-  with_mocked_bindings(
-    EpochRepos = function(verbose = FALSE) {
-      # map nicknames (case-insensitive in constructor)
-      list(fragility = "osf123", other = "osf456")
-    },
-    osf_retrieve_node = function(id) {
-      # should be called with the mapped ID of the FIRST element only
-      expect_equal(id, "osf123")
-      structure(list(name = letters[seq_along(id)], id = id), class = "osf_node")
-    },
-    osf_ls_files = function(node, n_max = Inf) fake_files,
-    {
-      dl <- EpochDownloader(
-        id = c("Fragility", "Other"),   # length > 1; second must be ignored
-        progress = FALSE,
-        verbose  = FALSE,
-        path     = tempdir()
+
+  testthat::local_mocked_bindings(
+
+    EpochRepos = function(verbose = TRUE) {
+      list(
+        fragility = list(
+          repo = "owner/fragility_repo",
+          tag = "main"
+        ),
+        other = list(
+          repo = "owner/other_repo",
+          tag = "main"
+        )
       )
-      
-      expect_s4_class(dl, "EpochDownloader")
-      expect_equal(dl@id, "osf123")     # stored canonical id
-      expect_equal(names(dl), "a")      # .rds -> name without extension
-    })
+    },
+
+    .hf_read_data_names = function(repo, tag = "main") {
+
+      # Must resolve the FIRST alias only
+      expect_equal(repo, "owner/fragility_repo")
+      expect_equal(tag, "main")
+
+      c("a.rds")
+    },
+
+    .package = "Epoch"
+  )
+
+  dl <- EpochDownloader(
+    id = c("Fragility", "Other"),
+    progress = FALSE,
+    verbose = FALSE,
+    path = tempdir()
+  )
+
+  expect_s4_class(dl, "EpochDownloader")
+
+  # Canonical configured project name
+  expect_equal(dl@id, "fragility")
+
+  # Resolved full Hugging Face repository
+  expect_equal(
+    dl@repo,
+    "owner/fragility_repo"
+  )
+
+  expect_equal(
+    names(dl),
+    "a"
+  )
 })
 
 
-test_that("EpochDownloader uses first element of raw ID vector (no nickname match)", {
-  fake_files <- data.frame(name = "a.rds", stringsAsFactors = FALSE)
-  
-  with_mocked_bindings(
-    EpochRepos = function(verbose = FALSE) list(),  # no nicknames available
-    osf_retrieve_node = function(id) {
-      # constructor lowercases; must call with the first raw id only
-      expect_equal(id, "osf_first")
-      structure(list(name = letters[seq_along(id)], id = id), class = "osf_node")
+test_that("EpochDownloader uses first element of direct repository ID vector", {
+
+  testthat::local_mocked_bindings(
+
+    # No configured aliases
+    EpochRepos = function(verbose = TRUE) {
+      list()
     },
-    osf_ls_files = function(node, n_max = Inf) fake_files,
-    {
-      dl <- EpochDownloader(
-        id = c("OSF_FIRST", "OSF_SECOND"),
-        progress = FALSE,
-        verbose  = FALSE,
-        path     = tempdir()
+
+    .hf_read_data_names = function(repo, tag = "main") {
+
+      # Must receive ONLY the first repository ID
+      expect_equal(
+        repo,
+        "owner/first_repo"
       )
-      
-      expect_s4_class(dl, "EpochDownloader")
-      expect_equal(dl@id, "osf_first")  # first element, lowercased
-    })
+
+      expect_equal(
+        tag,
+        "main"
+      )
+
+      c("a.rds")
+    },
+
+    .package = "Epoch"
+  )
+
+  dl <- EpochDownloader(
+    id = c(
+      "owner/first_repo",
+      "owner/second_repo"
+    ),
+    progress = FALSE,
+    verbose = FALSE,
+    path = tempdir()
+  )
+
+  expect_s4_class(
+    dl,
+    "EpochDownloader"
+  )
+
+  expect_equal(
+    dl@repo,
+    "owner/first_repo"
+  )
+
+  expect_equal(
+    names(dl),
+    "a"
+  )
 })
 
 test_that("[ rejects non-numeric/non-character indices with a clear error", {

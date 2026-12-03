@@ -7,16 +7,20 @@
 \title{EpochDownloader}
 \description{
 \code{EpochDownloader} is a class that allows
-downloading and accessing files from a OSF project.
+downloading and accessing Epoch datasets from a configured repository.
 }
 \section{Slots}{
 
 \describe{
-\item{\code{id}}{The ID of the OSF project.}
+\item{\code{id}}{The configured project name.}
 
-\item{\code{files}}{The files in the OSF project.}
+\item{\code{repo}}{The Hugging Face dataset repository.}
 
-\item{\code{dataNames}}{The names of the files in the OSF project.}
+\item{\code{tag}}{The repository revision or tag used for downloading.}
+
+\item{\code{files}}{The downloadable dataset files.}
+
+\item{\code{dataNames}}{The user-facing dataset names.}
 
 \item{\code{tmp_folder}}{The temporary folder where the files are downloaded.}
 

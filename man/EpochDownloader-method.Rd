@@ -37,7 +37,8 @@ updateRepos(verbose = FALSE)
 EpochRepos(verbose = TRUE)
 }
 \arguments{
-\item{id}{Either the ID of an OSF project or the name of an iEEG projects (case insensitive). Check the available projects using \code{EpochRepos()}. The default points to the fragility data from the Fragility multi-center retrospective study.}
+\item{id}{Name of a configured iEEG project, case insensitive.
+Check available projects using \code{EpochRepos()}.}
 
 \item{progress}{Logical indicating whether to show progress during download.}
 
@@ -74,7 +75,7 @@ EpochRepos(verbose = TRUE)
 
 \code{updateRepos}: No return value, called for side effects.
 
-\code{EpochRepos}: A list of project names and their corresponding OSF project IDs.
+\code{EpochRepos}: A list of available project names and repository configurations.
 }
 \description{
 Manually update the project list from the remote repository.

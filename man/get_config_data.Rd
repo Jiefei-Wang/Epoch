@@ -4,7 +4,11 @@
 \alias{get_config_data}
 \title{Get configuration data from remote URL}
 \usage{
-get_config_data()
+get_config_data(config_version = "v1")
+}
+\arguments{
+\item{config_version}{Character string specifying the configuration
+version to retrieve. Defaults to "v1".}
 }
 \value{
 A list of project configurations

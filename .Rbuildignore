@@ -19,3 +19,7 @@ scripts/
 ^\.gitignore$
 ^\.gitattributes$
 lib/
+^data_names$
+^hf_batch_test$
+^hf_batch_validation$
+^testscript\.r$
