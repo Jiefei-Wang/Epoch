@@ -1,6 +1,6 @@
 Package: Epoch
 Title: IEEG (Intracranial Electroencephalography) Epoch Data Tools
-Version: 1.0.7
+Version: 1.0.8
 Authors@R:
     person("Jiefei", "Wang", , "szwjf08@gmail.com", role = c("aut", "cre"))
 Description: Provides tools for working with iEEG matrix data, including downloading curated iEEG data from Hugging Face (Hugging Face <https://huggingface.co/>) (EpochDownloader()), making new objects (Epoch()), processing (crop() and resample()), and visualizing the data (plot()).

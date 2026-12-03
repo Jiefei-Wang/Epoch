@@ -7,8 +7,7 @@
 get_config_data(config_version = "v1")
 }
 \arguments{
-\item{config_version}{Character string specifying the configuration
-version to retrieve. Defaults to "v1".}
+\item{config_version}{Character string specifying the configuration version to retrieve. Defaults to "v1".}
 }
 \value{
 A list of project configurations
